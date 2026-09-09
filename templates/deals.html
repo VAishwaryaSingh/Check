@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}My Deals — Check{% endblock %}
+
+{% block content %}
+<div class="container deals-page">
+  <div class="deals-header">
+    <h1>My Deals</h1>
+    <a href="/analyse" class="btn btn-primary">+ New Analysis</a>
+  </div>
+  {% if deals %}
+  <div class="deals-grid">
+    {% for deal in deals %}
+    {% set verdict_colors = {'invest': 'green', 'conditional': 'amber', 'monitor': 'amber', 'pass': 'red'} %}
+    <div class="deal-card">
+      <div class="deal-card-top">
+        <span class="badge badge-industry">{{ deal.industry | upper }}</span>
+        {% if deal.status == 'complete' %}
+        <span class="badge badge-verdict badge-{{ verdict_colors.get(deal.verdict, 'amber') }}">{{ (deal.verdict or 'pending') | title }}</span>
+        {% elif deal.status == 'processing' %}
+        <span class="badge badge-processing">Processing...</span>
+        {% elif deal.status == 'error' %}
+        <span class="badge badge-red">Error</span>
+        {% else %}
+        <span class="badge badge-muted">Draft</span>
+        {% endif %}
+      </div>
+      <h3 class="deal-card-name">{{ deal.name }}</h3>
+      <p class="deal-card-date">{{ deal.created_at[:10] if deal.created_at else '' }}</p>
+      <div class="deal-card-actions">
+        {% if deal.status == 'complete' %}
+        <a href="/deals/{{ deal.id }}/report" class="btn btn-primary btn-sm">View Report</a>
+        {% elif deal.status == 'processing' %}
+        <a href="/deals/{{ deal.id }}/processing" class="btn btn-ghost btn-sm">View Progress</a>
+        {% else %}
+        <a href="/deals/{{ deal.id }}/processing" class="btn btn-ghost btn-sm">View</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <p>No analyses yet. <a href="/analyse">Run your first due diligence →</a></p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

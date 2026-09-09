@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+{% block title %}{{ deal.name }} — FDD Report — Check{% endblock %}
+{% block head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+{% set sc = analysis.scorecard or [] %}
+{% set ue = analysis.unit_economics or {} %}
+{% set bm = analysis.benchmarks or {} %}
+{% set memo = analysis.deal_memo or {} %}
+{% set sections = analysis.sections or {} %}
+{% set red_flags = analysis.red_flags or [] %}
+{% set funding = analysis.funding_suggestions or [] %}
+{% set verdict = analysis.verdict or 'monitor' %}
+{% set score = analysis.overall_score or 0 %}
+
+{% set verdict_labels = {'invest': 'Invest', 'conditional': 'Proceed with Conditions', 'monitor': 'Monitor — Further DD Required', 'pass': 'Pass'} %}
+{% set verdict_colors = {'invest': 'green', 'conditional': 'amber', 'monitor': 'amber', 'pass': 'red'} %}
+{% set dim_labels = {
+  'revenue_quality': 'Revenue Quality & Growth',
+  'unit_economics': 'Unit Economics',
+  'cash_runway': 'Cash & Runway',
+  'financial_model': 'Financial Model & Reporting',
+  'valuation': 'Valuation vs Fundamentals',
+  'cap_table': 'Cap Table & Dilution',
+  'tax_compliance': 'Tax & Compliance'
+} %}
+
+<!-- REPORT HEADER -->
+<div class="report-header">
+  <div class="container">
+    <div class="report-header-top">
+      <div class="report-header-left">
+        <a href="/" class="back-link">← Back</a>
+        <h1 class="report-company">{{ deal.name }}</h1>
+        <div class="report-meta">
+          <span class="badge badge-industry">{{ deal.industry | upper }}</span>
+          <span class="badge badge-verdict badge-{{ verdict_colors.get(verdict, 'amber') }}">{{ verdict_labels.get(verdict, verdict) }}</span>
+          <span class="report-date">{{ analysis.created_at[:10] if analysis.created_at else '' }}</span>
+        </div>
+      </div>
+      <div class="report-header-right">
+        <div class="score-ring" data-score="{{ score }}">
+          <svg width="90" height="90" viewBox="0 0 90 90">
+            <circle cx="45" cy="45" r="38" fill="none" stroke="#1E2D4A" stroke-width="8"/>
+            <circle cx="45" cy="45" r="38" fill="none" stroke-width="8"
+              stroke-linecap="round"
+              stroke-dasharray="{{ (score / 5 * 238.76) | round(1) }} 238.76"
+              stroke-dashoffset="59.69"
+              class="score-arc score-arc-{{ 'green' if score >= 4 else ('amber' if score >= 3 else 'red') }}"/>
+          </svg>
+          <div class="score-ring-text">
+            <span class="score-ring-num">{{ score }}</span>
+            <span class="score-ring-max">/5</span>
+          </div>
+        </div>
+        <a href="/api/deals/{{ deal.id }}/export/excel" class="btn btn-ghost btn-sm">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download Excel
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="container report-body">
+
+  <!-- A: FINANCIAL HEALTH SCORECARD -->
+  <section class="report-section">
+    <h2 class="report-section-title">Financial Health Scorecard</h2>
+    <div class="scorecard-grid">
+      {% for dim in sc %}
+      {% set color = dim.color or 'amber' %}
+      <div class="dimension-card dimension-card-{{ color }}">
+        <div class="dimension-header">
+          <span class="dimension-name">{{ dim_labels.get(dim.dimension, dim.dimension | replace('_', ' ') | title) }}</span>
+          <span class="dimension-score dimension-score-{{ color }}">{{ dim.score }}/5</span>
+        </div>
+        <div class="dimension-dots">
+          {% for i in range(1, 6) %}
+          <div class="dot {% if i <= dim.score %}dot-{{ color }}{% else %}dot-empty{% endif %}"></div>
+          {% endfor %}
+        </div>
+        <p class="dimension-rationale">{{ dim.rationale }}</p>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- B: RED FLAGS -->
+  <section class="report-section">
+    <h2 class="report-section-title">Red Flags</h2>
+    {% if red_flags %}
+    <div class="red-flags-list">
+      {% for flag in red_flags %}
+      <div class="red-flag-item">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+        <span>{{ flag }}</span>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="no-flags">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+      No critical red flags identified
+    </div>
+    {% endif %}
+  </section>
+
+  <!-- C: UNIT ECONOMICS DASHBOARD -->
+  <section class="report-section">
+    <h2 class="report-section-title">Unit Economics Dashboard</h2>
+    <div class="ue-dashboard">
+      <div class="ue-charts">
+        <div class="ue-chart-box">
+          <h4>CAC vs LTV</h4>
+          <canvas id="cac-ltv-chart" height="180"></canvas>
+        </div>
+        <div class="ue-chart-box">
+          <h4>Runway</h4>
+          <canvas id="runway-chart" height="180"></canvas>
+        </div>
+      </div>
+      <div class="ue-stats">
+        {% set arr_val = ue.arr.value if ue.arr else None %}
+        {% set mrr_val = ue.mrr_growth_mom_pct.value if ue.mrr_growth_mom_pct else None %}
+        {% set gm_val = ue.gross_margin_pct.value if ue.gross_margin_pct else None %}
+        {% set ltv_cac_val = ue.ltv_cac_ratio.value if ue.ltv_cac_ratio else None %}
+        <div class="ue-stat-card">
+          <span class="ue-stat-label">ARR</span>
+          <span class="ue-stat-value">{% if arr_val is not none %}£{{ '{:,.0f}'.format(arr_val) }}{% else %}N/A{% endif %}</span>
+        </div>
+        <div class="ue-stat-card">
+          <span class="ue-stat-label">MoM MRR Growth</span>
+          <span class="ue-stat-value">{% if mrr_val is not none %}{{ mrr_val }}%{% else %}N/A{% endif %}</span>
+        </div>
+        <div class="ue-stat-card">
+          <span class="ue-stat-label">Gross Margin</span>
+          <span class="ue-stat-value {% if gm_val and gm_val >= 70 %}ue-stat-green{% elif gm_val and gm_val >= 50 %}ue-stat-amber{% elif gm_val %}ue-stat-red{% endif %}">{% if gm_val is not none %}{{ gm_val }}%{% else %}N/A{% endif %}</span>
+        </div>
+        <div class="ue-stat-card">
+          <span class="ue-stat-label">LTV:CAC Ratio</span>
+          <span class="ue-stat-value {% if ltv_cac_val and ltv_cac_val >= 3 %}ue-stat-green{% elif ltv_cac_val and ltv_cac_val >= 1.5 %}ue-stat-amber{% elif ltv_cac_val %}ue-stat-red{% endif %}">{% if ltv_cac_val is not none %}{{ ltv_cac_val }}x{% else %}N/A{% endif %}</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- D: BENCHMARKING -->
+  <section class="report-section">
+    <h2 class="report-section-title">Industry Benchmarking</h2>
+    <div class="table-wrapper">
+      <table class="bench-table">
+        <thead>
+          <tr><th>Metric</th><th>This Company</th><th>Industry Median</th><th>Assessment</th></tr>
+        </thead>
+        <tbody>
+          {% set bm_rows = [
+            ('LTV:CAC Ratio', bm.ltv_cac_ratio),
+            ('Gross Margin %', bm.gross_margin_pct),
+            ('Runway (months)', bm.runway_months),
+            ('Burn Multiple', bm.burn_multiple)
+          ] %}
+          {% for label, row in bm_rows %}
+          {% if row %}
+          <tr>
+            <td>{{ label }}</td>
+            <td>{{ row.company if row.company is not none else '—' }}</td>
+            <td>{{ row.industry_median if row.industry_median is not none else '—' }}</td>
+            <td>
+              {% set ass = row.assessment or '' %}
+              <span class="bench-dot bench-dot-{{ 'green' if ass == 'above' else ('red' if ass == 'below' else 'amber') }}"></span>
+              {{ ass | title }}
+            </td>
+          </tr>
+          {% endif %}
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- E: DEAL MEMO -->
+  <section class="report-section">
+    <h2 class="report-section-title">Deal Memo</h2>
+    <div class="deal-memo">
+      {% macro memo_section(title, content_dict, fields) %}
+      <div class="memo-section">
+        <h3 class="memo-section-title">{{ title }}</h3>
+        {% for label, key in fields %}
+        {% set val = content_dict.get(key) %}
+        {% if val %}
+        <div class="memo-field">
+          <span class="memo-field-label">{{ label }}</span>
+          {% if val is iterable and val is not string %}
+          <div class="memo-field-value"><ul>{% for item in val %}<li>{{ item }}</li>{% endfor %}</ul></div>
+          {% else %}
+          <div class="memo-field-value memo-prose">{{ val }}</div>
+          {% endif %}
+        </div>
+        {% endif %}
+        {% endfor %}
+      </div>
+      {% endmacro %}
+
+      {{ memo_section("Overview", memo.overview or {}, [
+        ("Problem", "problem"), ("Product", "product"), ("Market", "market"), ("Investment Terms", "investment_terms")
+      ]) }}
+      {{ memo_section("Evaluation — Why Invest?", memo.why_invest or {}, [
+        ("Top 3 Reasons", "top_3_reasons"), ("The Bet", "the_bet"), ("Milestone Path", "milestone_path")
+      ]) }}
+      {{ memo_section("Situation & Market", memo.situation_and_market or {}, [
+        ("Geography", "geography"), ("Market Timing", "timing"), ("Competitors", "competitors"),
+        ("Moat", "moat"), ("Macro Risks", "macro_risks"), ("Regulatory", "regulatory")
+      ]) }}
+      {{ memo_section("Team", memo.team or {}, [
+        ("Strengths", "strengths"), ("Scalability", "scalability"), ("Gaps", "gaps"), ("Management Issues", "management_issues")
+      ]) }}
+      {{ memo_section("Business, Economics & Ethics", memo.business_economics or {}, [
+        ("GTM Strategy", "gtm_strategy"), ("Unit Economics", "unit_economics_narrative"),
+        ("Milestones 12–24 mo", "milestones_12_24mo"), ("Exit Plan", "exit_plan")
+      ]) }}
+      {{ memo_section("Fundraising Round", memo.fundraising_round or {}, [
+        ("Use of Funds", "use_of_funds"), ("Cash & Runway", "cash_runway"), ("Co-investors", "co_investors")
+      ]) }}
+      {% set flags = memo.flags or {} %}
+      <div class="memo-section">
+        <h3 class="memo-section-title">Flags</h3>
+        {% if flags.cap_table_issues %}<div class="memo-field"><span class="memo-field-label">Cap Table</span><div class="memo-field-value memo-prose">{{ flags.cap_table_issues }}</div></div>{% endif %}
+        {% if flags.other_flags %}<div class="memo-field"><span class="memo-field-label">Other Flags</span><div class="memo-field-value"><ul>{% for f in flags.other_flags %}<li>{{ f }}</li>{% endfor %}</ul></div></div>{% endif %}
+      </div>
+    </div>
+  </section>
+
+  <!-- F: FULL FDD ANALYSIS (ACCORDION) -->
+  <section class="report-section">
+    <h2 class="report-section-title">Full FDD Analysis</h2>
+    <div class="accordion" id="fdd-accordion">
+      {% set section_labels = [
+        ('global_objectives', '1. Global Investor-Grade Objectives'),
+        ('historical_financials', '2. Historical Financials & MIS Review'),
+        ('revenue_model', '3. Revenue Model & Revenue Quality'),
+        ('cost_structure', '4. Cost Structure, Margins & Profitability'),
+        ('unit_economics_section', '5. Unit Economics & Business Model'),
+        ('cash_burn_runway', '6. Cash, Burn, Working Capital & Runway'),
+        ('financial_model', '7. Financial Model & Forecasts'),
+        ('valuation', '8. Valuation'),
+        ('tax_compliance', '9. Tax, EIS/SEIS & Compliance'),
+        ('cap_table', '10. Cap Table, Fundraising & Investor Readiness'),
+        ('operational_gaps', '11. Operational Gaps & Control Environment'),
+      ] %}
+      {% for key, label in section_labels %}
+      {% set sec = sections.get(key) or {} %}
+      <div class="accordion-item">
+        <button class="accordion-header" data-target="acc-{{ key }}">
+          <span>{{ label }}</span>
+          <svg class="accordion-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="accordion-body" id="acc-{{ key }}" style="display:none">
+          {% if sec.summary %}<p class="acc-summary">{{ sec.summary }}</p>{% endif %}
+          {% if sec.findings %}
+          <ul class="acc-findings">
+            {% for finding in sec.findings %}<li>{{ finding }}</li>{% endfor %}
+          </ul>
+          {% endif %}
+          {% if not sec.summary and not sec.findings %}<p class="acc-empty">No data available for this section.</p>{% endif %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <!-- G: FUNDING SUGGESTIONS -->
+  {% if funding %}
+  <section class="report-section">
+    <h2 class="report-section-title">Funding Suggestions</h2>
+    <p class="report-section-sub">Based on your sector, stage, and financial profile — 3 potential matches.</p>
+    <div class="funding-grid">
+      {% for f in funding %}
+      <div class="funding-card">
+        <div class="funding-card-header">
+          <span class="funding-name">{{ f.name }}</span>
+          <span class="badge badge-type-{{ f.type or 'vc' }}">{{ (f.type or 'vc') | upper }}</span>
+        </div>
+        <p class="funding-focus">{{ f.focus }}</p>
+        <p class="funding-match">{{ f.match_reason }}</p>
+        {% if f.url %}
+        <a href="{{ f.url }}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm funding-visit">Visit →</a>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const UE_DATA = {{ ue | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/report.js') }}"></script>
+{% endblock %}

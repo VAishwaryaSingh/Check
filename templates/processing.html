@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Analysing {{ deal.name }} — Check{% endblock %}
+
+{% block content %}
+<div class="processing-page">
+  <div class="processing-card">
+    <div class="processing-logo">
+      <div class="logo-box logo-box-lg spinning-ring">
+        <svg width="24" height="24" viewBox="0 0 16 16" fill="none">
+          <polyline points="2.5,8.5 6.5,12.5 13.5,4.5" stroke="white" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+    <h2 class="processing-title">Analysing <span class="hero-accent">{{ deal.name }}</span></h2>
+    <p class="processing-sub">Running investor-grade due diligence checks across financials, unit economics, valuation, tax, and more.</p>
+
+    <div class="progress-steps" id="progress-steps">
+      <div class="progress-step" id="step-extracting">
+        <div class="progress-step-icon pending">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/></svg>
+        </div>
+        <div class="progress-step-info">
+          <span class="progress-step-label">Extracting document text</span>
+        </div>
+      </div>
+      <div class="progress-step" id="step-analyzing">
+        <div class="progress-step-icon pending">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/></svg>
+        </div>
+        <div class="progress-step-info">
+          <span class="progress-step-label">Running financial analysis</span>
+          <span class="progress-step-sub">15–25 seconds</span>
+        </div>
+      </div>
+      <div class="progress-step" id="step-funding">
+        <div class="progress-step-icon pending">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/></svg>
+        </div>
+        <div class="progress-step-info">
+          <span class="progress-step-label">Finding funding matches</span>
+        </div>
+      </div>
+    </div>
+
+    <div id="status-label" class="processing-status-text">Preparing...</div>
+    <div id="error-msg" class="error-banner" style="display:none"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const DEAL_ID = {{ deal.id }};
+  const REPORT_URL = "{{ url_for('views.report', deal_id=deal.id) }}";
+</script>
+<script src="{{ url_for('static', filename='js/stream.js') }}"></script>
+{% endblock %}

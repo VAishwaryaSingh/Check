@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% block title %}Check — Investor-Grade Financial Due Diligence, Instantly{% endblock %}
+
+{% block content %}
+<!-- HERO ----------------------------------------------------------------->
+<section class="hero">
+  <div class="hero-inner">
+    <h1 class="hero-title">
+      Investor-Grade Financial<br>
+      <span class="hero-accent">Due Diligence</span> — Instantly
+    </h1>
+    <p class="hero-sub">
+      Upload a pitch deck, financials, and cap table. Get a comprehensive
+      Financial Health Scorecard with red flags, dimensional scoring, and a
+      clear investor verdict — in minutes.
+    </p>
+    <div class="hero-ctas">
+      <a href="/analyse" class="btn btn-primary btn-lg">Start Due Diligence &nbsp;→</a>
+      <a href="/deal-memo" class="btn btn-ghost btn-lg">Generate Deal Memo</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-pill">
+        <span class="stat-num">11</span>
+        <span class="stat-label">Core DD dimensions</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-pill">
+        <span class="stat-num">5</span>
+        <span class="stat-label">Industry-specific modules</span>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-pill">
+        <span class="stat-num">RAG</span>
+        <span class="stat-label">Red / Amber / Green scoring</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS --------------------------------------------------------->
+<section class="section" id="how-it-works">
+  <div class="container">
+    <h2 class="section-title">How it works</h2>
+    <div class="hiw-tabs">
+      <button class="hiw-tab active" data-tab="dd">Due Diligence</button>
+      <button class="hiw-tab" data-tab="memo">Deal Memo</button>
+    </div>
+
+    <div class="hiw-panel" id="hiw-dd">
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 00-2-2h-4a2 2 0 00-2 2v16"/></svg>
+          </div>
+          <span class="step-num">01</span>
+          <h3>Select your sector</h3>
+          <p>Choose from SaaS, E-commerce, Marketplace, Fintech, Deep Tech, or General. Analysis adapts to your model.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <span class="step-num">02</span>
+          <h3>Upload your data</h3>
+          <p>Pitch deck, financial statements, cap table, or revenue model. Upload what you have — all fields are optional.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          </div>
+          <span class="step-num">03</span>
+          <h3>Get your results</h3>
+          <p>A Financial Health Scorecard with RAG ratings, red flags, unit economics dashboard, and a clear investor verdict.</p>
+        </div>
+      </div>
+      <div class="hiw-cta">
+        <a href="/analyse" class="btn btn-primary">Run Due Diligence →</a>
+      </div>
+    </div>
+
+    <div class="hiw-panel" id="hiw-memo" style="display:none">
+      <div class="steps-grid">
+        <div class="step-card">
+          <div class="step-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          </div>
+          <span class="step-num">01</span>
+          <h3>Enter company details</h3>
+          <p>Company name, website, sector, stage, round size, and valuation. Takes under a minute to fill in.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <span class="step-num">02</span>
+          <h3>Upload materials</h3>
+          <p>Drop in a pitch deck, financials, and any supporting documents. We extract what we need automatically.</p>
+        </div>
+        <div class="step-card">
+          <div class="step-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+          </div>
+          <span class="step-num">03</span>
+          <h3>Get your deal memo</h3>
+          <p>An IC-ready memo covering thesis, market, team, unit economics, fundraising round, and flags — ready to share.</p>
+        </div>
+      </div>
+      <div class="hiw-cta">
+        <a href="/deal-memo" class="btn btn-primary">Generate Deal Memo →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA ------------------------------------------------------------------>
+<section class="section cta-section">
+  <div class="container cta-inner">
+    <h2 class="cta-title">Ready to stress-test a startup?</h2>
+    <p class="cta-sub">Takes 5 minutes. No account needed.</p>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll('.hiw-tab').forEach(tab => {
+    tab.addEventListener('click', () => {
+      document.querySelectorAll('.hiw-tab').forEach(t => t.classList.remove('active'));
+      tab.classList.add('active');
+      const target = tab.dataset.tab;
+      document.getElementById('hiw-dd').style.display   = target === 'dd'   ? 'block' : 'none';
+      document.getElementById('hiw-memo').style.display = target === 'memo' ? 'block' : 'none';
+    });
+  });
+</script>
+{% endblock %}
