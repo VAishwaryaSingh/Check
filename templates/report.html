@@ -129,7 +129,7 @@
         {% set ltv_cac_val = ue.ltv_cac_ratio.value if ue.ltv_cac_ratio else None %}
         <div class="ue-stat-card">
           <span class="ue-stat-label">ARR</span>
-          <span class="ue-stat-value">{% if arr_val is not none %}£{{ '{:,.0f}'.format(arr_val) }}{% else %}N/A{% endif %}</span>
+          <span class="ue-stat-value">{% if arr_val is not none %}{% set arr_cur = (ue.arr.currency or 'GBP')|upper %}{{ {'GBP':'£','USD':'$','EUR':'€','INR':'₹'}.get(arr_cur, arr_cur ~ ' ') }}{{ '{:,.0f}'.format(arr_val) }}{% else %}N/A{% endif %}</span>
         </div>
         <div class="ue-stat-card">
           <span class="ue-stat-label">MoM MRR Growth</span>
@@ -299,7 +299,7 @@
 
 {% block scripts %}
 <script>
-  const UE_DATA = {{ ue | tojson }};
+  const UE_DATA = {{ (analysis.unit_economics or {}) | tojson }};
 </script>
 <script src="{{ url_for('static', filename='js/report.js') }}"></script>
 {% endblock %}

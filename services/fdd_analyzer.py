@@ -56,7 +56,7 @@ def run_analysis_job(deal_id, api_key=None):
         client = anthropic.Anthropic(api_key=resolve_key(api_key))
         response = client.messages.create(
             model="claude-sonnet-4-6",
-            max_tokens=6000,
+            max_tokens=16000,
             system=system_prompt,
             messages=[{"role": "user", "content": user_message}],
         )
@@ -64,7 +64,8 @@ def run_analysis_job(deal_id, api_key=None):
         parsed = extract_json_from_response(raw)
 
         if parsed is None:
-            update_deal_status(deal_id, "error", error_message=raw[:800])
+            reason = "Response truncated (hit max_tokens). " if response.stop_reason == "max_tokens" else ""
+            update_deal_status(deal_id, "error", error_message=(reason + raw[:800]))
             return
 
         # Call 2 — funding suggestions
